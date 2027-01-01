@@ -16,8 +16,8 @@ the terminal.
        alt="The tarmac table on the invented demo fleet, eight sessions over five projects. Each row has the project, the session, its state, its context as a bar and a percentage, the model, the effort, the cost and the uptime. One session waits on a permission prompt at 61%, four are busy, one is compacting at 97% and two are idle. Two of the busy ones are background agents, which report no context and no cost. Above the table, the account's five-hour window is at 62% and its seven-day window at 43%.">
 </picture>
 
-`compacting` is invented for the demo. Claude Code publishes `busy`, `idle` and `waiting`, and
-tarmac prints any other word as it comes.
+`compacting` is invented for the demo. A terminal session reports `busy`, `idle` or `waiting`, and
+tarmac prints a word it does not know as it comes.
 
 Try it on an invented fleet. It reads none of your sessions and writes nothing:
 
