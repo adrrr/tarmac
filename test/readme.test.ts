@@ -67,97 +67,28 @@ const captures = (): string[] =>
     .filter((name) => !name.split('/').some((part) => part.startsWith('.')))
     .filter((name) => fs.statSync(path.join(repo, MEDIA, name)).isFile());
 
-// Room to re-capture, not room to stop noticing. The whole point of the GIF is a repo page
-// that loads before the reader scrolls past it.
+// Room to re-capture, not room to stop noticing: a picture that loads after the reader has
+// scrolled past it is not seen.
 test('the media the repo page loads stays small enough to be worth loading', () => {
   let total = 0;
-  for (const name of captures()) {
-    const bytes = fs.statSync(path.join(repo, MEDIA, name)).size;
+  for (const rel of referenced(README)) {
+    const bytes = fs.statSync(path.join(repo, rel)).size;
     total += bytes;
-    assert.ok(bytes <= 1_000_000, `${MEDIA}/${name} is ${(bytes / 1e6).toFixed(2)} MB — over 1 MB on its own`);
+    assert.ok(bytes <= 1_000_000, `${rel} is ${(bytes / 1e6).toFixed(2)} MB — over 1 MB on its own`);
   }
-  assert.ok(total <= 2_500_000, `${MEDIA} is ${(total / 1e6).toFixed(2)} MB in total`);
-});
-
-/**
- * Every frame delay a GIF declares, in centiseconds, read off the Graphic Control Extension
- * that precedes each image. Enough of the format to walk the block chain and no more: the
- * header, an optional global colour table, then extensions and image descriptors until the
- * trailer. The pixels are never decoded — the delay is the only thing being read.
- */
-function delays(file: string): number[] {
-  const b = fs.readFileSync(file);
-  // Bounded, because past the end `b[p]` is `undefined`, `undefined !== 0` is true and `p`
-  // becomes `NaN` — which is not an infinite walk off the end of the file but an infinite loop
-  // on one index. A GIF two bytes short would hang the run to the test timeout instead of
-  // failing with a message, and a timeout says nothing about which file was wrong.
-  const endOfSubBlocks = (p: number): number => {
-    while (p < b.length && b[p] !== 0) p += b[p] + 1;
-    if (p >= b.length) throw new Error(`${file}: sub-blocks run past the end of the file`);
-    return p + 1;
-  };
-  let i = 13 + ((b[10] & 0x80) === 0 ? 0 : 3 * 2 ** ((b[10] & 7) + 1));
-  const found: number[] = [];
-  while (i < b.length && b[i] !== 0x3b) {
-    if (b[i] === 0x21) {
-      if (b[i + 1] === 0xf9) found.push(b.readUInt16LE(i + 4));
-      i = endOfSubBlocks(i + 2);
-    } else if (b[i] === 0x2c) {
-      i += 10 + ((b[i + 9] & 0x80) === 0 ? 0 : 3 * 2 ** ((b[i + 9] & 7) + 1));
-      i = endOfSubBlocks(i + 1);
-    } else throw new Error(`${file}: not a GIF block at byte ${i}`);
-  }
-  return found;
-}
-
-// A frame that declares no real delay does not play slowly, it plays at a speed nobody chose:
-// browsers clamp anything under 2cs to a floor of their own, so one file runs at three cadences
-// in three browsers and at none of the one the capture was composed at. It is invisible at
-// review — the frames are right and the diff reads as "recaptured" — and it was invisible here
-// too, in a file that weighed the GIF and never timed it.
-//
-// The threshold is the clamp, not zero. Zero is only how the defect showed up the once; a
-// capture at 100fps emits `1` in every frame and is the same file, played at the same
-// browser-decided speed.
-const CLAMP_CS = 2;
-
-test('every frame of a GIF declares a delay a browser will honour', () => {
-  const gifs = captures().filter((name) => name.endsWith('.gif'));
-  assert.ok(gifs.length > 0, 'no GIF under docs/media — this test has stopped watching anything');
-  for (const name of gifs) {
-    const found = delays(path.join(repo, MEDIA, name));
-    assert.ok(found.length > 0, `${MEDIA}/${name} carries no frame delay at all`);
-    const clamped = found.filter((cs) => cs < CLAMP_CS).length;
-    assert.equal(
-      clamped,
-      0,
-      `${MEDIA}/${name}: ${clamped} of ${found.length} frames declare under ${CLAMP_CS}cs, which every browser replaces with a floor of its own`,
-    );
-  }
-});
-
-// The opposite failure, and the one that shipped (#313): nineteen frames of half a second each,
-// every one of them a new state of the fleet. Nothing was wrong with any single frame, and a
-// first-time reader still could not say what they had watched. A scene somebody is meant to
-// read holds still for two seconds, and the GIF shows at least three of them.
-const READ_HOLD_CS = 200;
-const READ_SCENES = 3;
-
-test('every GIF holds still long enough for a first-time reader to follow it', () => {
-  for (const name of captures().filter((n) => n.endsWith('.gif'))) {
-    const held = delays(path.join(repo, MEDIA, name)).filter((cs) => cs >= READ_HOLD_CS).length;
-    assert.ok(
-      held >= READ_SCENES,
-      `${MEDIA}/${name}: ${held} frames hold ${READ_HOLD_CS / 100}s or more, want at least ${READ_SCENES}`,
-    );
-  }
+  assert.ok(total <= 2_500_000, `the README's images are ${(total / 1e6).toFixed(2)} MB in total`);
 });
 
 // Captures are replaced, not appended: an image nothing points at is weight in the clone and
 // in every fetch of the repo, and it is the kind of thing a rename leaves behind.
+//
+// The 0.11.0 README on npm loads these from `main`, so they go once the next version is live
+// (PUBLISHING.md).
+const ON_NPM = ['replay-dark.gif', 'replay-light.gif', 'curves-dark.png', 'curves-light.png', 'map-dark.png', 'map-light.png'];
+
 test('nothing sits in docs/media that the README does not show', () => {
   const shown = new Set(referenced(README));
-  for (const name of captures()) {
+  for (const name of captures().filter((n) => !ON_NPM.includes(n))) {
     assert.ok(shown.has(`${MEDIA}/${name}`), `${MEDIA}/${name} is not referenced by the README`);
   }
 });

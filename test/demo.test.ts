@@ -285,6 +285,10 @@ test('the 24h context lines fall where a session was compacted, in more than one
   assert.ok(found.length >= 3, `the day holds ${found.length} compact(s)`);
   assert.ok(new Set(found.map((f) => f.project)).size >= 2, 'every compact of the day is in one project');
   assert.ok(new Set(found.map((f) => Math.floor(f.at / 60))).size >= 3, 'the compacts all land together');
+  for (const l of lines) {
+    const read = l.v.slice(l.v.findIndex((v) => v !== null), l.lastAt + 1);
+    assert.equal(read.includes(null), false, `a compact cuts a ${l.name} line in two`);
+  }
   for (const f of found) assert.ok(f.from >= 80 && f.to >= 20 && f.to <= 30, `${f.project} fell from ${f.from}% to ${f.to}% at minute ${f.at}`);
 });
 

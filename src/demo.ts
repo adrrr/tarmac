@@ -121,7 +121,7 @@ interface Actor extends Base {
  *
  * Until that turn the payload carries `used_percentage: null`, which is the state this whole
  * project exists to get right: no turn yet is not a window at zero. A session compacted in the
- * middle of its work takes the turn at once, and one compacted by hand waits for its reader.
+ * middle of its work takes the turn at once, so its line falls without a break.
  */
 interface Window {
   at: number;
@@ -155,13 +155,12 @@ const ACTORS: (Actor | Agent)[] = [
     model: OPUS,
     effort: 'high',
     born: 0,
-    // Compacted at the limit in the middle of its work, then by hand before a break, and it ends
-    // the day near a third one: the number most people install this to watch is the one that is
-    // about to run out.
+    // Compacted at the limit in the middle of its work, then by hand before the next part of it,
+    // and it ends the day filling a third one.
     windows: [
       { at: 0, turn: 0, pct: 23 },
       { at: 516, turn: 516, pct: 24 },
-      { at: 966, turn: 1012, pct: 21 },
+      { at: 966, turn: 966, pct: 20 },
     ],
     ctxPerBusyMinute: 0.19,
     costPerBusyMinute: 0.046,
@@ -174,10 +173,11 @@ const ACTORS: (Actor | Agent)[] = [
       { from: 590, status: 'idle' },
       { from: 702, status: 'busy' },
       { from: 963, status: 'compacting' },
-      { from: 966, status: 'idle' },
-      { from: 1012, status: 'busy' },
-      { from: 1148, status: 'idle' },
-      { from: 1199, status: 'busy' },
+      { from: 966, status: 'busy' },
+      { from: 974, status: 'idle' },
+      { from: 1268, status: 'busy' },
+      { from: 1330, status: 'idle' },
+      { from: 1370, status: 'busy' },
     ],
   },
   {
@@ -311,16 +311,18 @@ const ACTORS: (Actor | Agent)[] = [
     pid: 46308,
     model: OPUS,
     effort: 'medium',
-    born: 908,
-    windows: [{ at: 908, turn: 930, pct: 3 }],
-    ctxPerBusyMinute: 0.2,
+    born: 858,
+    // It ends the day at the limit: the number most people install this to watch is the one
+    // that is about to run out.
+    windows: [{ at: 858, turn: 880, pct: 3 }],
+    ctxPerBusyMinute: 0.18,
     costPerBusyMinute: 0.029,
     ageMs: 9_000,
     segments: [
-      { from: 908, status: 'idle' },
-      { from: 930, status: 'busy' },
-      { from: 1010, status: 'idle' },
-      { from: 1047, status: 'busy' },
+      { from: 858, status: 'idle' },
+      { from: 880, status: 'busy' },
+      { from: 960, status: 'idle' },
+      { from: 995, status: 'busy' },
       // A word `claude agents --json` prints and tarmac has no boolean for. It draws as
       // `unknown`, never as idle, and the page names it above the fleet — which is the whole
       // promise of the tool, so the demo shows it rather than a fleet with nothing to say.
@@ -398,7 +400,9 @@ function rateLimits(minute: number, now: number, cyclesBack: number = 0): Record
   return {
     five_hour: {
       used_percentage: Math.round((peak * elapsed) / WINDOW_MINUTES),
-      resets_at: Math.round((now + (WINDOW_MINUTES - elapsed) * 60_000) / 1000),
+      // Floored: rounded up, it put the reset past the whole hour for half of every second, and the
+      // header went back and forth between `1h` and `59m` from one poll to the next.
+      resets_at: Math.floor((now + (WINDOW_MINUTES - elapsed) * 60_000) / 1000),
     },
     seven_day: {
       // Climbing across the whole invented week, not the cycle: the day repeats, and a ramp
@@ -407,7 +411,7 @@ function rateLimits(minute: number, now: number, cyclesBack: number = 0): Record
       // the newest day this reading belongs to, so consecutive cycles join to the point.
       used_percentage: Math.max(0, Math.round(SEVEN_DAY_TOP - SEVEN_DAY_PER_DAY * (cyclesBack + 1 - minute / DEMO_MINUTES))),
       // Mid-week: far enough out that the five-hour window above never rolls it over.
-      resets_at: Math.round((now + 4.5 * 24 * 3600 * 1000) / 1000),
+      resets_at: Math.floor((now + 4.5 * 24 * 3600 * 1000) / 1000),
     },
   };
 }
