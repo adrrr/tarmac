@@ -1,13 +1,14 @@
-// The fleet the README's screenshots and GIF are taken of — a whole invented day of it.
+// A second invented fleet, a whole day of it, played through the real collector.
 //
 //   node scripts/demo-fleet.ts [port]
 //
 // Why this exists at all: "Nothing real enters the repo" (CLAUDE.md) is easy to hold for a
 // fixture, which someone reads, and hard to hold for a screenshot, which nobody diffs. A
 // capture taken of the maintainer's own machine carries working directories, session names —
-// which for a background session is the prompt somebody typed — and a cost. So the pixels in
-// `docs/media/` are taken of THIS, every value of it written down here, and
-// `test/demo-fleet.test.ts` is what it is held to.
+// which for a background session is the prompt somebody typed — and a cost. Every value here
+// is written down, and `test/demo-fleet.test.ts` is what it is held to. The pictures in
+// `docs/media/` are taken of the other invented fleet, `tarmac serve --demo`, by
+// `scripts/capture-demo.ts`, which is the whole recipe.
 //
 // What is NOT invented is anything downstream of the two sources. This serves the real
 // `createFleetServer`, reading through the real `collectFleet`, off a real `claude agents
@@ -15,15 +16,6 @@
 // disk. Every pixel a capture keeps was rendered by src/render.ts from a fleet that went
 // through every join the product has. The demo replaces the two documented surfaces and
 // nothing above them.
-//
-// How the captures in `docs/media/` are taken off it, so the other half of the recipe is not
-// in one person's shell history: Chrome headless over the DevTools protocol on `/map`, a 1100
-// CSS-pixel viewport at device scale 2, and `prefers-color-scheme` emulated for each theme.
-// The stills also emulate `prefers-reduced-motion: reduce`, where the page draws the halo at
-// rest — it is a 1.6s one-shot otherwise, so a still taken at any other moment has none. The
-// GIF's frames are the scrubber stepped across the record by assigning `#scrub.value` through
-// the native setter and dispatching `input`, which is what the page listens to, then scaled
-// down to 1100 and quantised to one palette for the whole animation.
 //
 // Dev tooling: not in `files`, so it never ships. It writes only inside a temp directory of
 // its own, removes it on the way out, and reads nothing from the home it runs in.
@@ -50,7 +42,7 @@ export const DEMO_MINUTES = 1441;
 /** The Claude Code whose payload shapes this repo has fixtures for, so nothing is unchecked. */
 const CC_VERSION = '2.1.232';
 
-/** The five-hour window, in minutes — the thing the GIF is really about. */
+/** The five-hour window, in minutes — the thing a replay is really about. */
 const WINDOW_MINUTES = 300;
 
 /** How full each successive five-hour window gets. A day is not four identical afternoons. */
@@ -219,19 +211,19 @@ const ACTORS: (Actor | Agent)[] = [
     pid: 44120,
     model: { id: 'claude-fable-5', display_name: 'Fable 5' },
     effort: 'high',
-    born: 1103,
+    born: 910,
     dies: DEMO_MINUTES,
     ctxFrom: 2,
-    ctxPerBusyMinute: 0.11,
+    ctxPerBusyMinute: 0.2,
     costPerBusyMinute: 0.053,
     ageMs: 3_000,
     segments: [
-      { from: 1103, status: 'idle' },
-      { from: 1150, status: 'busy' },
-      // A word `claude agents --json` prints and tarmac has no boolean for. It draws as
+      { from: 910, status: 'idle' },
+      { from: 962, status: 'busy' },
+      // An invented word, which tarmac has no boolean for. It draws as
       // `unknown`, never as idle, and the page says so above the fleet — which is the whole
       // promise of the tool, so the capture shows it rather than a fleet with nothing to say.
-      { from: 1241, status: 'compacting' },
+      { from: 1437, status: 'compacting' },
     ],
   },
 ];
@@ -259,7 +251,7 @@ function busyMinutes(actor: Base, minute: number): number {
 }
 
 /**
- * The account's two windows at `minute`. The five-hour one is the reason the GIF exists: it
+ * The account's two windows at `minute`. The five-hour one is what a replay shows: it
  * fills, rolls over at the boundary and starts again, four or five times in a day, and a
  * replay counts its reset from the minute being shown rather than from now.
  */

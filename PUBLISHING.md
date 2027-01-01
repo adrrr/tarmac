@@ -82,6 +82,11 @@ relative paths inside `<picture>` markup, verified on the live page at 0.4.1, wh
 captures render and the light variant is served. If a future README changes how the media is
 referenced, look again. Until then this check is done.
 
+That also means the page of a published version loads its images from `main`. The 0.11.0 README
+shows `replay-*.gif`, `curves-*.png` and `map-*.png`, so the six files stay in `docs/media` until
+the next version is live on npm. Delete them then, with the `ON_NPM` list in
+`test/readme.test.ts`.
+
 ## One-time chore on machines that ran a pre-signature wrapper
 
 Temp files left by a pre-signature build of the wrapper, named `.<session>.<pid>.tmp` without

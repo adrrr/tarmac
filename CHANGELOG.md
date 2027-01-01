@@ -11,6 +11,18 @@ follow [SemVer](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- **The demo fleet compacts and clears.** On `serve --demo` the context curves fell only
+  once, in one project, and the session shown as `compacting` was at 33%. The invented day now holds two compacts at the
+  limit, one by hand, and two `/clear`s that go on under a new session id with a cost back at
+  zero. The session shown compacting is at 97%. The table, the map, its replay and the three
+  ranges of the curves still read the same day. The five-hour reset in its header no longer goes
+  back and forth between `1h` and `59m`.
+- **The README is shorter, with still pictures.** The table opens it, then the context curves and
+  the map. The GIF is gone from it. `node scripts/capture-demo.ts` takes the pictures again, and
+  needs Chrome but no longer ffmpeg. The terminal table and the details moved to the manual.
+
 ### Fixed
 
 - **The install plan names the serve journal a move leaves behind.** The journal sits beside

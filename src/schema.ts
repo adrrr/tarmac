@@ -151,7 +151,7 @@ function schemaSaid(guard: SchemaGuard): string[] {
   }
   // The advice has to be doable by whoever is reading it — someone who installed with npx
   // and has no scripts/ directory. Capturing a fixture is a maintainer's move, documented
-  // in the README, not something to send a user looking for.
+  // in the manual, not something to send a user looking for.
   said.push(`Nothing is blocked and no reading is hidden; if a column starts coming up empty, update tarmac or report it at ${ISSUES_URL}.`);
   return said;
 }

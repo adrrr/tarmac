@@ -16,8 +16,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createDemoHistoryStore, DEMO_JOURNAL_DAYS, demoDayFactor, demoJournalDay } from '../src/demo-history.ts';
-import { DEMO_HOME, demoDayStart, demoHistory } from '../src/demo.ts';
+import { DEMO_HOME, DEMO_MINUTES, demoDayStart, demoFleetAt, demoHistory } from '../src/demo.ts';
 import { journalRecordOf } from '../src/history-store.ts';
+import { ctxRows, lastOf, rosterOf } from '../src/history-view.ts';
 
 /** Noon on a named calendar day, local. Noon so no fixture sits within an hour of a DST shift. */
 const at = (y: number, m: number, d: number, h = 12): number => new Date(y, m - 1, d, h, 0, 0, 0).getTime();
@@ -114,6 +115,36 @@ test('the invented month has a shape: quiet weekends, ordinary weeks, and a day 
   assert.ok(Math.max(...ends) < Math.min(...weeks), `the quietest weekday costs $${Math.min(...weeks)} and the busiest weekend day $${Math.max(...ends)}`);
   assert.ok(totals.filter((t) => t > 200).length >= 1, 'no day of the month went long');
 });
+
+// The invented day repeats, so every band falls once a day where one repeat meets the next. That
+// fall is the seam and not a compact, and a day that only climbed would still have it: the hour
+// of the seam is left out, and what is asked for is the falls inside each day.
+for (const range of ['7d', '30d'] as const) {
+  test(`the ${range} context bands fall every day where a session was compacted, and end on the table's percentages`, async () => {
+    const data = await demoStore().read(range, NOW);
+    const roster = rosterOf(data.days.flatMap((d) => d.byProject.map((p) => p.project)));
+    const rows = ctxRows(data.hours, roster, data.from, data.to);
+
+    const perDay = new Map<string, Set<string | null>>();
+    for (const r of rows)
+      r.v.forEach((v, i) => {
+        const before = i === 0 ? null : r.v[i - 1];
+        const t = r.t0 + i * r.step;
+        if (v === null || before === null || before < 80 || before - v < 40) return;
+        if (new Date(t).getHours() === new Date(NOW).getHours()) return;
+        const day = dayOf(t);
+        perDay.set(day, (perDay.get(day) ?? new Set()).add(r.name));
+      });
+    for (const d of fullDays(data).slice(1)) {
+      assert.ok((perDay.get(d.date)?.size ?? 0) >= 2, `${d.date} compacts in ${perDay.get(d.date)?.size ?? 0} project(s)`);
+    }
+
+    const table = new Map<string | null, number>();
+    for (const r of demoFleetAt(DEMO_MINUTES - 1, DAY_START).rows)
+      if (r.ctxPct !== null) table.set(r.project, Math.max(table.get(r.project) ?? 0, r.ctxPct));
+    assert.deepEqual(new Map(rows.map((r) => [r.name, lastOf(r.v)])), table);
+  });
+}
 
 // The scale itself, held where it can be read rather than inferred from a month of totals: the
 // day the ring holds is never touched, and no day of the past is scaled off the end of a chart.

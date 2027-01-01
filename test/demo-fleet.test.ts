@@ -1,4 +1,4 @@
-// The fleet behind every pixel in the README, asserted where the pixels cannot be.
+// The fleet `scripts/demo-fleet.ts` serves, asserted where a picture of it cannot be.
 //
 // A screenshot is the one artefact in this repo nobody can diff. It is checked in, it is the
 // first thing a reader sees, and once it is there the only thing standing between it and a
@@ -94,6 +94,9 @@ test('the minute the screenshots are taken of shows all four states, and the wai
   const waiting = fleet.rows.filter((r) => stateOf(r) === 'waiting');
   assert.equal(waiting.length, 1);
   assert.equal(waiting[0].waitingFor, 'permission prompt', 'the caption under the waiting node');
+  const compacting = fleet.rows.filter((r) => r.status === 'compacting');
+  assert.equal(compacting.length, 1);
+  assert.ok(compacting[0].ctxPct! >= 80, `a session compacting at ${compacting[0].ctxPct}%`);
 });
 
 // A `!` in a screenshot is a reading the reader is being told not to trust, and one that
@@ -156,7 +159,7 @@ test('the day holds a session that has taken no turn yet, and it is not a zero',
   for (const { m, pct } of noTurnYet) assert.equal(pct, null, `minute ${m} reports a percentage for an unmeasured window`);
 });
 
-// The GIF's whole subject: the five-hour window filling, rolling over and filling again while
+// A replay's whole subject: the five-hour window filling, rolling over and filling again while
 // the scrubber walks the day. A flat allowance would make a replay of it a still image.
 test('the five-hour window fills and rolls over across the day', () => {
   const pcts: number[] = [];
@@ -184,7 +187,7 @@ test('no minute of the day the harness plays is an empty fleet', () => {
 test('the fleet changes across the day: sessions come and go, and states move', () => {
   const counts = [0, 400, 812, DEMO_MINUTES - 1].map((m) => fleetAt(m).rows.length);
   assert.ok(new Set(counts).size > 1, `the same ${counts[0]} sessions all day`);
-  // Who is there and what each of them is doing, minute by minute. The GIF is a walk through
+  // Who is there and what each of them is doing, minute by minute. A replay is a walk through
   // this list, so a day that holds two of them is a day worth two frames.
   const shapes = new Set<string>();
   for (let m = 0; m < DEMO_MINUTES; m += 7) {

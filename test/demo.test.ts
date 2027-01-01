@@ -21,6 +21,7 @@ import { DEMO_HOME, DEMO_MINUTES, DEMO_SESSIONS, demoCollector, demoDayStart, de
 import { DEMO_JOURNAL_DAYS } from '../src/demo-history.ts';
 import { parseArgs } from '../src/args.ts';
 import { HISTORY_SLOTS } from '../src/history.ts';
+import { costHourly, ctxLines, lastOf, rosterOf } from '../src/history-view.ts';
 import { stateOf } from '../src/map.ts';
 import { renderPage } from '../src/render.ts';
 import { DEFAULT_STALE_AFTER_MS } from '../src/config.ts';
@@ -256,7 +257,113 @@ test('the invented day takes one session near a compact', () => {
     for (const r of demoFleetAt(m, DAY_START).rows) fullest = Math.max(fullest, r.ctxPct ?? 0);
   }
   assert.ok(fullest >= 85, `the fullest context window in the whole day is ${fullest}%`);
-  assert.ok(fullest <= 97, `${fullest}% is past the clamp, so the demo is showing a pinned number`);
+  assert.ok(fullest <= 97, `${fullest}% is past where Claude Code compacts a window by itself`);
+});
+
+// The reset is a whole hour away at the shown minute, so a second rounded up reads `1h` and one
+// rounded down `59m`, and the header changed its mind between two polls.
+test('the demo never puts a reset further away than it is', () => {
+  for (const ms of [0, 1, 499, 500, 999]) {
+    const now = DAY_START + SHOWN * 60_000 + ms;
+    const { five_hour } = demoFleetAt(SHOWN, DAY_START, now).rows[0].rateLimits!;
+    assert.ok(five_hour.resets_at * 1000 - now <= 60 * 60_000, `${ms}ms past the second, the reset is over an hour away`);
+  }
+});
+
+// ── compacts and clears ───────────────────────────────────────────────────────────────────
+
+/** The 24h charts' own input: the ring, through the transforms the page runs. */
+const day = demoHistory(DAY_START).read();
+const roster = rosterOf(day.samples.flatMap((s) => s.sessions.map((x) => x.project)));
+const lines = ctxLines(day.samples, day.cadence, roster);
+
+/** Where a line drops off a full window: the reading before, the reading after, and the minute. */
+function falls(v: (number | null)[]): { from: number; to: number; at: number }[] {
+  const out: { from: number; to: number; at: number }[] = [];
+  let held: number | null = null;
+  v.forEach((x, at) => {
+    if (x === null) return;
+    if (held !== null && held - x >= 40) out.push({ from: held, to: x, at });
+    held = x;
+  });
+  return out;
+}
+
+// A day of lines that only climb is a day no Claude Code fleet has had.
+test('the 24h context lines fall where a session was compacted, in more than one project', () => {
+  const found = lines.flatMap((l) => falls(l.v).map((f) => ({ ...f, project: l.name })));
+  assert.ok(found.length >= 3, `the day holds ${found.length} compact(s)`);
+  assert.ok(new Set(found.map((f) => f.project)).size >= 2, 'every compact of the day is in one project');
+  assert.ok(new Set(found.map((f) => Math.floor(f.at / 60))).size >= 3, 'the compacts all land together');
+  for (const l of lines) {
+    const read = l.v.slice(l.v.findIndex((v) => v !== null), l.lastAt + 1);
+    assert.equal(read.includes(null), false, `a compact cuts a ${l.name} line in two`);
+  }
+  for (const f of found) assert.ok(f.from >= 80 && f.to >= 20 && f.to <= 30, `${f.project} fell from ${f.from}% to ${f.to}% at minute ${f.at}`);
+});
+
+// What `/clear` does to the two sources: the same process, a new session id, a window with no
+// turn in it and a cost back at zero.
+test('the day holds clears: the same process goes on under a new session id, from nothing', () => {
+  const held = new Map<number, { sid: string; uptimeMs: number }>();
+  let clears = 0;
+  for (let m = 0; m < DEMO_MINUTES; m++) {
+    const { rows } = demoFleetAt(m, DAY_START);
+    assert.equal(new Set(rows.map((r) => r.sessionId)).size, rows.length, `minute ${m} reads one session twice`);
+    for (const r of rows) {
+      if (r.pid === null) continue;
+      const before = held.get(r.pid);
+      held.set(r.pid, { sid: r.sessionId!, uptimeMs: r.uptimeMs! });
+      if (before === undefined || before.sid === r.sessionId) continue;
+      clears += 1;
+      assert.equal(r.ctxState, 'fresh', `minute ${m}: ${r.name} was cleared and still reads ${r.ctxPct}%`);
+      assert.equal(r.costUsd, 0, `minute ${m}: ${r.name} carries the cleared session's cost`);
+      assert.equal(rows.some((x) => x.sessionId === before.sid), false, `minute ${m}: the cleared session is still listed`);
+      assert.equal(r.uptimeMs, before.uptimeMs + 60_000, `minute ${m}: ${r.name} says its process restarted`);
+    }
+  }
+  assert.ok(clears >= 1, 'no session of the day was cleared');
+  // A compact lands at a quarter of the window and a clear next to zero: the two falls a reader
+  // tells apart on the chart.
+  for (const l of lines.filter((x) => x.v[0] === null)) {
+    const first = l.v.find((v) => v !== null)!;
+    assert.ok(first <= 5, `${l.name} opens a new session at ${first}%`);
+  }
+  const ended = lines.filter((l) => l.lastAt < day.samples.length - 1);
+  assert.equal(ended.length, clears, 'a cleared session is a line that stops, and nothing else is');
+});
+
+// 33% and compacting, on screen for an hour, is what the table used to say.
+test('a session says compacting only where one compacts, and for minutes rather than hours', () => {
+  const minutes = new Map<string, number>();
+  for (let m = 0; m < DEMO_MINUTES; m++)
+    for (const r of demoFleetAt(m, DAY_START).rows) {
+      if (r.status !== 'compacting') continue;
+      assert.ok(r.ctxPct !== null && r.ctxPct >= 80, `minute ${m}: ${r.name} compacts at ${r.ctxPct}%`);
+      minutes.set(r.name!, (minutes.get(r.name!) ?? 0) + 1);
+    }
+  assert.ok(minutes.size >= 3, `${minutes.size} session(s) compact in the day`);
+  for (const [name, n] of minutes) assert.ok(n <= 10, `${name} spends ${n} minutes compacting`);
+});
+
+test('the table and the 24h curves end on the same percentages', () => {
+  const said = (xs: { p: string | null; v: number | null }[]): string[] => xs.map((x) => `${x.p} ${x.v}%`).sort();
+  const table = demoFleetAt(SHOWN, DAY_START).rows.filter((r) => r.kind !== 'background');
+  const open = lines.filter((l) => l.lastAt === day.samples.length - 1);
+  assert.deepEqual(said(open.map((l) => ({ p: l.name, v: lastOf(l.v) }))), said(table.map((r) => ({ p: r.project, v: r.ctxPct }))));
+});
+
+// The chart bills a day of work and the header sums the sessions that are open, so the two are
+// apart by what the cleared sessions had cost, to the cent.
+test('the 24h cost is the cost in the table plus what the cleared sessions had spent', () => {
+  const chart = costHourly(day.samples, roster).buckets.reduce((sum, b) => sum + b.by.reduce((x, y) => x + y, 0), 0);
+  const last = new Map<string, number>();
+  for (const s of day.samples) for (const x of s.sessions) if (x.costUsd !== null) last.set(x.sid!, x.costUsd);
+  const { rows } = demoFleetAt(SHOWN, DAY_START);
+  const table = rows.reduce((sum, r) => sum + (r.costUsd ?? 0), 0);
+  const cleared = [...last].filter(([sid]) => !rows.some((r) => r.sessionId === sid)).reduce((sum, [, usd]) => sum + usd, 0);
+  assert.ok(cleared > 0, 'no cleared session had spent anything');
+  assert.equal(chart.toFixed(2), (table + cleared).toFixed(2));
 });
 
 // ── the marker ────────────────────────────────────────────────────────────────────────────

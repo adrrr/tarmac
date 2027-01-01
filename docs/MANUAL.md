@@ -18,9 +18,37 @@ under `npx` it names the build in hand and not the newest one published. An opti
 a command that does not read it is an error, never something quietly ignored, and the error
 names the commands it does belong to.
 
+### The table in the terminal
+
+```
+$ npx @adrrr/tarmac
+
+PROJECT            STATE  CTX      AS OF  MODEL    EFFORT  COST    UP
+apollo             busy   28%      7m     Fable 5  max     $41.20  8h
+mercury-dashboard  busy   27%      22m !  Fable 5  max     $62.75  8h
+gemini             idle   12%      3h !   Opus 5   high    $5.40   8h
+atlas              idle   — fresh  8h !   Opus 5   high    $0.00   8h
+
+! 3 reading(s) marked "!" are older than 10m (--stale-after)
+
+4 sessions · 2 busy · $109.35
+account  5h 17% resets in 2h 14m · 7d 42% resets in 3d 11h · as of 7m
+```
+
+That is the table with the status line chained. The last line belongs to the account and not to
+any one session: every row spends from the same [two windows](#the-accounts-two-windows), so it
+is printed once.
+
+With nothing installed, the same command still lists every session, its state and its uptime,
+straight from `claude agents --json`. The context column reads `— absent`, and model, effort and
+cost fall to `—`. The line under the table counts how many sessions are covered. `— fresh` is a
+session that has taken no turn yet, and `— drift` a release that moved the payload. The page
+spells them `not chained`, `no turn yet` and `schema drift`.
+
 ## Degradation, state by state
 
-When a field moves, tarmac says the field moved. A measurement it could not take never becomes
+When the context field moves, tarmac says so, and any other value it cannot read is a dash. A
+measurement it could not take never becomes
 a confident `0`. tarmac cannot stop the payload from changing. What it can do is make the
 change visible, and the table below is how.
 
@@ -280,8 +308,9 @@ page is a table of one row over three charts with nothing to draw — which is w
 like before it has had time to look like anything.
 
 `tarmac serve --demo` serves an invented fleet instead: eight sessions across five projects,
-with a day of history already behind them, so the map, the replay and the curves all have
-something in them from the first second.
+with a day of history already behind them and a month of journal under that, so the map, the
+replay and every range of the curves have something in them from the first second. Sessions are
+compacted and cleared during that day, so the curves fall as well as climb.
 
 ```
 tarmac serve --demo
@@ -819,14 +848,18 @@ stopped answering, and the reason for that already appears under the pills.
 project, because that is what breaks the line: a session recycled at three in the morning is a
 different session, and joining its successor's 4% to its own 88% would draw a cliff that never
 happened. Both lines wear the project's colour, so the break is the thing that says the session
-changed. The legend has one key per project and it follows the newest session, including when
+changed. A compact is not that break: it keeps the session id, so the line goes on. It can read 0
+until the next answer, then what the compact left. A `/clear` starts a new session id, so the line stops on a dot and
+another one in the same colour starts next to zero, at the new session's first turn. Neither is
+labelled, because nothing tarmac reads names them. The legend has one key per project and it follows the newest session, including when
 the newest has taken no turn yet: the key is a dash then, not the dead session's last number.
 A minute nobody read is a hole in every line at once, never a fall to zero, and the holes
 survive the decimation the plot needs: 1440 points into three hundred pixels keeps the
 highest reading in each pixel, and a pixel holding a missing minute stays missing. Lines that
 gained fifteen points or more over the last three hours are drawn full and labelled; the rest of
 the fleet stays behind them as context. At 7d and 30d it is one band per project instead, each on
-its own scale, carrying the highest any of its sessions reached in each hour. A project the
+its own scale, carrying the highest any of its sessions reached in each hour. A compact and a
+clear look the same there: both are a fall in the band. A project the
 range has no context for at all gets no band: a row of nothing under a name reads as missing
 data rather than as data there never was. A project read in fewer than three hours of the range
 shares one band, `short-lived (n)`, with the others like it, drawn last and closed until the
@@ -1220,10 +1253,11 @@ Two edges worth knowing:
 ## Developing
 
 ```bash
+git fetch --tags               # a clone with no tags fails the changelog guards
 npm test                       # typecheck (src + test + scripts), then run the suite
 npm run build                  # flat JavaScript into dist/
 node scripts/demo-fleet.ts     # a second invented fleet, served on a port
-node scripts/capture-demo.ts   # take the README's GIF again (needs Chrome and ffmpeg)
+node scripts/capture-demo.ts   # take the README's pictures again (needs Chrome)
 ```
 
 `demo-fleet` plays an invented day into a real `serve`, with the real collector, the real
