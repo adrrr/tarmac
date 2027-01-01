@@ -16,6 +16,9 @@ the terminal.
        alt="The tarmac table on the invented demo fleet, eight sessions over five projects. Each row has the project, the session, its state, its context as a bar and a percentage, the model, the effort, the cost and the uptime. One session waits on a permission prompt at 61%, four are busy, one is compacting at 97% and two are idle. Two of the busy ones are background agents, which report no context and no cost. Above the table, the account's five-hour window is at 62% and its seven-day window at 43%.">
 </picture>
 
+`compacting` is invented for the demo. Claude Code publishes `busy`, `idle` and `waiting`, and
+tarmac prints any other word as it comes.
+
 Try it on an invented fleet. It reads none of your sessions and writes nothing:
 
 ```bash
@@ -53,12 +56,12 @@ account's two windows.
        alt="The context chart of the demo fleet over 24 hours, one line per session in its project's colour. The api-gateway line climbs to 97% and falls straight to 24%, climbs again to 88% and falls to 20%, and ends at 47%. The data-pipeline line falls once, from 97% to 26%. The docs-site and auth-service projects each have a line that stops on a dot and another that starts near zero a few minutes later. Three climbing lines are drawn full and labelled: docs-site at 97%, api-gateway at 47% and storefront at 23%.">
 </picture>
 
-A line that falls and goes on is a session that was compacted. A line that stops on a dot before
+A line that falls and goes on is a session whose context shrank, most often a compact. A line that stops on a dot before
 the right edge is a session that ended. After a `/clear`, the new session starts next to zero in the same colour.
 tarmac does not label the falls, because nothing it reads names them.
 
 The lines that gained 15 points or more in the last three hours are drawn full and labelled.
-Those are the ones to watch. For 7 and 30 days, turn on
+For 7 and 30 days, turn on
 [the journal](docs/MANUAL.md#the-journal-on-disk). The rest is in
 [the manual](docs/MANUAL.md#the-curves).
 
@@ -73,7 +76,7 @@ The same fleet as dials, grouped by working directory. The scrubber under it rep
        alt="The tarmac map of the demo fleet. Five frames, one per working directory. auth-service holds a session waiting on a permission prompt at 61%. data-pipeline holds a busy session at 77% and a background agent under it, named after its prompt. api-gateway holds a busy session at 47% and a background agent of its own. docs-site holds a session at 97% with a status tarmac does not know, and an idle one at 39%. storefront holds an idle session at 23%. A banner above the frames says one session reports a status tarmac does not know. The replay scrubber is under the frames.">
 </picture>
 
-A percentage nobody measured is an empty dotted dial, never a ring at zero. An old reading is
+With no percentage, the dial is empty and dotted. An old reading is
 thin, amber and dated. [The manual](docs/MANUAL.md#the-map) covers the rest.
 
 ## Install
@@ -94,16 +97,16 @@ costs stay on the machine. To put it behind a reverse proxy, see
 ## Why it does not break
 
 The usual ways to watch a Claude Code fleet read transcript files, terminal panes or
-undocumented paths. Those break on an update, and they break quietly: you get a calm, empty
-fleet. tarmac reads two things instead:
+undocumented paths. Those break on an update, and you see an empty fleet and no error. tarmac
+reads two things instead:
 
 | Source | What it gives | How solid |
 |---|---|---|
 | `claude agents --json` | which sessions exist, busy, idle or waiting on you, cwd, uptime | documented in `--help`, for scripting |
 | the status line payload | context, model, effort, cost | the JSON Claude Code hands to your own `statusLine.command`. Observed, not published as a schema |
 
-The payload can still change. When a field moves, tarmac says which one is missing and never
-shows a `0` it did not measure. A stale reading keeps its value and gets a date. A Claude Code
+The payload can still change. When the context field moves, tarmac says `drift`. Any other value
+it cannot read is a dash, never a `0`. A stale reading keeps its value and gets a date. A Claude Code
 version the tests do not cover gets named, and tarmac keeps reporting. The table of every case is
 in [the manual](docs/MANUAL.md#degradation-state-by-state).
 

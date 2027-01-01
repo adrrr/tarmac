@@ -13,8 +13,8 @@ follow [SemVer](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- **The demo fleet compacts and clears.** On `serve --demo` the context curves only climbed, and
-  the session shown as `compacting` was at 33%. The invented day now holds two compacts at the
+- **The demo fleet compacts and clears.** On `serve --demo` the context curves fell only
+  once, in one project, and the session shown as `compacting` was at 33%. The invented day now holds two compacts at the
   limit, one by hand, and two `/clear`s that go on under a new session id with a cost back at
   zero. The session shown compacting is at 97%. The table, the map, its replay and the three
   ranges of the curves still read the same day. The five-hour reset in its header no longer goes

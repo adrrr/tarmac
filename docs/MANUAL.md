@@ -42,11 +42,13 @@ is printed once.
 With nothing installed, the same command still lists every session, its state and its uptime,
 straight from `claude agents --json`. The context column reads `— absent`, and model, effort and
 cost fall to `—`. The line under the table counts how many sessions are covered. `— fresh` is a
-session that has taken no turn yet, and `— drift` a release that moved the payload.
+session that has taken no turn yet, and `— drift` a release that moved the payload. The page
+spells them `not chained`, `no turn yet` and `schema drift`.
 
 ## Degradation, state by state
 
-When a field moves, tarmac says the field moved. A measurement it could not take never becomes
+When the context field moves, tarmac says so, and any other value it cannot read is a dash. A
+measurement it could not take never becomes
 a confident `0`. tarmac cannot stop the payload from changing. What it can do is make the
 change visible, and the table below is how.
 
@@ -846,8 +848,8 @@ stopped answering, and the reason for that already appears under the pills.
 project, because that is what breaks the line: a session recycled at three in the morning is a
 different session, and joining its successor's 4% to its own 88% would draw a cliff that never
 happened. Both lines wear the project's colour, so the break is the thing that says the session
-changed. A compact is not that break: it keeps the session id, so the line stays whole and falls
-to what the compact left. A `/clear` starts a new session id, so the line stops on a dot and
+changed. A compact is not that break: it keeps the session id, so the line goes on. It can read 0
+until the next answer, then what the compact left. A `/clear` starts a new session id, so the line stops on a dot and
 another one in the same colour starts next to zero, at the new session's first turn. Neither is
 labelled, because nothing tarmac reads names them. The legend has one key per project and it follows the newest session, including when
 the newest has taken no turn yet: the key is a dash then, not the dead session's last number.

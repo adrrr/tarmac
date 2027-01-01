@@ -220,7 +220,7 @@ const ACTORS: (Actor | Agent)[] = [
     segments: [
       { from: 910, status: 'idle' },
       { from: 962, status: 'busy' },
-      // A word `claude agents --json` prints and tarmac has no boolean for. It draws as
+      // An invented word, which tarmac has no boolean for. It draws as
       // `unknown`, never as idle, and the page says so above the fleet — which is the whole
       // promise of the tool, so the capture shows it rather than a fleet with nothing to say.
       { from: 1437, status: 'compacting' },

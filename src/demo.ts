@@ -138,9 +138,9 @@ interface Window {
  * — because a record whose every minute holds the same fleet is a scrubber with nothing behind
  * it, and flat charts are the thing #150 is replacing.
  *
- * Their windows fall as real ones do. Left alone, a 1M window is compacted at about 967K tokens
- * (code.claude.com/docs/en/model-config, "Compaction near 400K on a 1M model"), so nothing here
- * reads past 97%. A compact keeps the session id and the cost, and what is left is the system
+ * Their windows fall as real ones do. Before v2.1.334, and after `/autocompact 1M` since, a 1M
+ * window is compacted at about 967K tokens (code.claude.com/docs/en/model-config, "Compaction near
+ * 400K on a 1M model"), so nothing here reads past 97%. A compact keeps the session id and the cost, and what is left is the system
  * prompt, the instruction files, the files it reads again and a summary: about a quarter of the
  * window here. A `/clear` keeps the process and its name and changes the session id, so it is two
  * actors here, and the second starts next to zero, its cost at zero.
@@ -323,7 +323,7 @@ const ACTORS: (Actor | Agent)[] = [
       { from: 880, status: 'busy' },
       { from: 960, status: 'idle' },
       { from: 995, status: 'busy' },
-      // A word `claude agents --json` prints and tarmac has no boolean for. It draws as
+      // An invented word, which tarmac has no boolean for. It draws as
       // `unknown`, never as idle, and the page names it above the fleet — which is the whole
       // promise of the tool, so the demo shows it rather than a fleet with nothing to say.
       { from: 1437, status: 'compacting' },
