@@ -16,7 +16,7 @@ the terminal.
        alt="The tarmac table on the invented demo fleet, eight sessions over five projects. Each row has the project, the session, its state, its context as a bar and a percentage, the model, the effort, the cost and the uptime. One session waits on a permission prompt at 61%, four are busy, one is compacting at 97% and two are idle. Two of the busy ones are background agents, which report no context and no cost. Above the table, the account's five-hour window is at 62% and its seven-day window at 43%.">
 </picture>
 
-Try it on an invented fleet. It reads nothing of yours and writes nothing:
+Try it on an invented fleet. It reads none of your sessions and writes nothing:
 
 ```bash
 npx @adrrr/tarmac serve --demo
@@ -32,7 +32,7 @@ npx @adrrr/tarmac serve --demo
 npx @adrrr/tarmac              # your sessions, as a table in the terminal
 npx @adrrr/tarmac --watch      # the same table, redrawn every 5s until ^C
 npx @adrrr/tarmac serve        # the same fleet in the browser
-npx @adrrr/tarmac install      # chain the status line: adds context, model, effort and cost
+npx @adrrr/tarmac install      # adds context, model, effort and cost
 npx @adrrr/tarmac uninstall    # hand your status line back
 ```
 
