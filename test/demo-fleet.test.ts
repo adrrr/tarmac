@@ -94,6 +94,9 @@ test('the minute the screenshots are taken of shows all four states, and the wai
   const waiting = fleet.rows.filter((r) => stateOf(r) === 'waiting');
   assert.equal(waiting.length, 1);
   assert.equal(waiting[0].waitingFor, 'permission prompt', 'the caption under the waiting node');
+  const compacting = fleet.rows.filter((r) => r.status === 'compacting');
+  assert.equal(compacting.length, 1);
+  assert.ok(compacting[0].ctxPct! >= 80, `a session compacting at ${compacting[0].ctxPct}%`);
 });
 
 // A `!` in a screenshot is a reading the reader is being told not to trust, and one that

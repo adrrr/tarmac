@@ -219,19 +219,19 @@ const ACTORS: (Actor | Agent)[] = [
     pid: 44120,
     model: { id: 'claude-fable-5', display_name: 'Fable 5' },
     effort: 'high',
-    born: 1103,
+    born: 910,
     dies: DEMO_MINUTES,
     ctxFrom: 2,
-    ctxPerBusyMinute: 0.11,
+    ctxPerBusyMinute: 0.2,
     costPerBusyMinute: 0.053,
     ageMs: 3_000,
     segments: [
-      { from: 1103, status: 'idle' },
-      { from: 1150, status: 'busy' },
+      { from: 910, status: 'idle' },
+      { from: 962, status: 'busy' },
       // A word `claude agents --json` prints and tarmac has no boolean for. It draws as
       // `unknown`, never as idle, and the page says so above the fleet — which is the whole
       // promise of the tool, so the capture shows it rather than a fleet with nothing to say.
-      { from: 1241, status: 'compacting' },
+      { from: 1437, status: 'compacting' },
     ],
   },
 ];
