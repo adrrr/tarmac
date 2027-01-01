@@ -260,6 +260,16 @@ test('the invented day takes one session near a compact', () => {
   assert.ok(fullest <= 97, `${fullest}% is past where Claude Code compacts a window by itself`);
 });
 
+// The reset is a whole hour away at the shown minute, so a second rounded up reads `1h` and one
+// rounded down `59m`, and the header changed its mind between two polls.
+test('the demo never puts a reset further away than it is', () => {
+  for (const ms of [0, 1, 499, 500, 999]) {
+    const now = DAY_START + SHOWN * 60_000 + ms;
+    const { five_hour } = demoFleetAt(SHOWN, DAY_START, now).rows[0].rateLimits!;
+    assert.ok(five_hour.resets_at * 1000 - now <= 60 * 60_000, `${ms}ms past the second, the reset is over an hour away`);
+  }
+});
+
 // ── compacts and clears ───────────────────────────────────────────────────────────────────
 
 /** The 24h charts' own input: the ring, through the transforms the page runs. */
@@ -295,7 +305,7 @@ test('the 24h context lines fall where a session was compacted, in more than one
 // What `/clear` does to the two sources: the same process, a new session id, a window with no
 // turn in it and a cost back at zero.
 test('the day holds clears: the same process goes on under a new session id, from nothing', () => {
-  const held = new Map<number, string>();
+  const held = new Map<number, { sid: string; uptimeMs: number }>();
   let clears = 0;
   for (let m = 0; m < DEMO_MINUTES; m++) {
     const { rows } = demoFleetAt(m, DAY_START);
@@ -303,12 +313,13 @@ test('the day holds clears: the same process goes on under a new session id, fro
     for (const r of rows) {
       if (r.pid === null) continue;
       const before = held.get(r.pid);
-      held.set(r.pid, r.sessionId!);
-      if (before === undefined || before === r.sessionId) continue;
+      held.set(r.pid, { sid: r.sessionId!, uptimeMs: r.uptimeMs! });
+      if (before === undefined || before.sid === r.sessionId) continue;
       clears += 1;
       assert.equal(r.ctxState, 'fresh', `minute ${m}: ${r.name} was cleared and still reads ${r.ctxPct}%`);
       assert.equal(r.costUsd, 0, `minute ${m}: ${r.name} carries the cleared session's cost`);
-      assert.equal(rows.some((x) => x.sessionId === before), false, `minute ${m}: the cleared session is still listed`);
+      assert.equal(rows.some((x) => x.sessionId === before.sid), false, `minute ${m}: the cleared session is still listed`);
+      assert.equal(r.uptimeMs, before.uptimeMs + 60_000, `minute ${m}: ${r.name} says its process restarted`);
     }
   }
   assert.ok(clears >= 1, 'no session of the day was cleared');
